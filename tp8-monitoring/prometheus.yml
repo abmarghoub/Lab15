@@ -1,0 +1,38 @@
+# Configuration Prometheus pour Spring Boot
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Alertmanager (vide pour l'instant)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files: []
+
+scrape_configs:
+  # Scrape Prometheus lui-même
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  # Scrape ton application Spring Boot
+  - job_name: "spring-boot-app"
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+        labels:
+          app: "spring"
+
+# Alertes
+groups:
+  - name: spring-alerts
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="spring-boot-app"} == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application Spring Boot indisponible"
